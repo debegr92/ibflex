@@ -32,6 +32,9 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
 ]
+dependencies = [
+    "requests>=2.34.2",
+]
 
 [project.optional-dependencies]
 web = ["requests"]
