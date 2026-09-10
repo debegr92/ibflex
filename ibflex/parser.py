@@ -13,6 +13,7 @@ import functools
 import itertools
 import warnings
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 from typing import Any, Callable, Iterable
 
 from ibflex import Types, enums, utils
@@ -100,18 +101,49 @@ def parse_element_container(elem: ET.Element) -> tuple[Types.FlexElement, ...]:
         return tuple(itertools.chain.from_iterable(fxlots))
 
     if tag == "FxTransactions":
-        #  <FxTransactions> mixes <FxTransaction> data elements with
+        #  <FxTransactions> mixes <FxTransaction> data elements with sibling
         #  <FxClosedLots> wrappers:
         #       <FxTransactions>
         #         <FxTransaction />
         #         <FxClosedLots><FxClosedLot /></FxClosedLots>
         #       </FxTransactions>
-        #  Flatten the wrappers so the result is FxTransaction and FxClosedLot.
-        instances = []
+        #  Attach each wrapper's lots to the preceding FxTransaction.
+        instances: list[Types.FlexElement] = []
         for child in elem:
             if child.tag == "FxClosedLots":
-                instances.extend(parse_element_container(child))
+                lots = parse_element_container(child)
+                prev = instances[-1] if instances else None
+                if isinstance(prev, Types.FxTransaction):
+                    instances[-1] = replace(
+                        prev, FxClosedLots=prev.FxClosedLots + lots
+                    )
+                else:
+                    warnings.warn(
+                        "FxClosedLots with no preceding FxTransaction; skipping"
+                    )
             elif (inst := parse_data_element(child)) is not None:
+                instances.append(inst)
+        return tuple(instances)
+
+    if tag == "Trades":
+        #  <Trades> mixes <Trade> data elements with sibling <Lot> elements:
+        #       <Trades>
+        #         <Trade />
+        #         <Lot />
+        #       </Trades>
+        #  Attach each lot to the preceding Trade.
+        instances = []
+        for child in elem:
+            inst = parse_data_element(child)
+            if inst is None:
+                continue
+            if isinstance(inst, Types.Lot):
+                prev = instances[-1] if instances else None
+                if isinstance(prev, Types.Trade):
+                    instances[-1] = replace(prev, Lots=prev.Lots + (inst,))
+                else:
+                    warnings.warn("Lot with no preceding Trade; skipping")
+            else:
                 instances.append(inst)
         return tuple(instances)
 

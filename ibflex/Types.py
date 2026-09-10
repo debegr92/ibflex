@@ -156,7 +156,7 @@ class FlexStatement(FlexElement):
     # Not a typo - they really spell it "Excercises"
     PendingExcercises: tuple = ()  # TODO
     TradeTransfers: tuple["TradeTransfer", ...] = ()
-    FxTransactions: tuple["FxTransaction", ...] = ()  # N.B. also FxClosedLot, wrapped in FxClosedLots
+    FxTransactions: tuple["FxTransaction", ...] = ()
     UnbookedTrades: tuple = ()  # TODO
     RoutingCommissions: tuple = ()  # TODO
     IBGNoteTransactions: tuple = ()  # TODO
@@ -1055,7 +1055,11 @@ class FxLot(FlexElement):
 
 @dataclass(frozen=True)
 class Trade(FlexElement):
-    """Wrapped in <Trades>"""
+    """Wrapped in <Trades>.
+
+    IB emits closed tax lots as sibling <Lot> elements after the trade;
+    the parser attaches those lots here.
+    """
 
     transactionType: enums.TradeType | None = None
     openCloseIndicator: enums.OpenClose | None = None
@@ -1151,6 +1155,7 @@ class Trade(FlexElement):
     initialInvestment: bool | None = None
     positionActionID: str | None = None
     requestID: str | None = None
+    Lots: tuple["Lot", ...] = ()
 
 
 @dataclass(frozen=True)
@@ -1209,7 +1214,7 @@ class TransferLot(FlexElement):
 
 @dataclass(frozen=True)
 class Lot(FlexElement):
-    """Wrapped in <Trades>"""
+    """Wrapped in <Trades>, attached to the preceding Trade"""
 
     transactionType: enums.TradeType | None = None
     openCloseIndicator: enums.OpenClose | None = None
@@ -2303,7 +2308,11 @@ class CorporateAction(FlexElement):
 
 @dataclass(frozen=True)
 class FxTransaction(FlexElement):
-    """Wrapped in <FxTransactions>; may be followed by sibling <FxClosedLots>"""
+    """Wrapped in <FxTransactions>.
+
+    IB emits closed lots as a sibling <FxClosedLots> wrapper after the
+    transaction; the parser attaches those lots here.
+    """
 
     assetCategory: enums.AssetClass | None = None
     accountId: str | None = None
@@ -2320,11 +2329,12 @@ class FxTransaction(FlexElement):
     acctAlias: str | None = None
     model: str | None = None
     levelOfDetail: str | None = None
+    FxClosedLots: tuple["FxClosedLot", ...] = ()
 
 
 @dataclass(frozen=True)
 class FxClosedLot(FlexElement):
-    """Wrapped in <FxClosedLots>, which in turn is wrapped in <FxTransactions>"""
+    """Wrapped in <FxClosedLots>, attached to the preceding FxTransaction"""
 
     accountId: str | None = None
     acctAlias: str | None = None
