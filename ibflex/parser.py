@@ -99,6 +99,22 @@ def parse_element_container(elem: ET.Element) -> tuple[Types.FlexElement, ...]:
         fxlots = (parse_element_container(child) for child in elem)
         return tuple(itertools.chain.from_iterable(fxlots))
 
+    if tag == "FxTransactions":
+        #  <FxTransactions> mixes <FxTransaction> data elements with
+        #  <FxClosedLots> wrappers:
+        #       <FxTransactions>
+        #         <FxTransaction />
+        #         <FxClosedLots><FxClosedLot /></FxClosedLots>
+        #       </FxTransactions>
+        #  Flatten the wrappers so the result is FxTransaction and FxClosedLot.
+        instances = []
+        for child in elem:
+            if child.tag == "FxClosedLots":
+                instances.extend(parse_element_container(child))
+            elif (inst := parse_data_element(child)) is not None:
+                instances.append(inst)
+        return tuple(instances)
+
     instances = tuple(
         inst for child in elem
         if (inst := parse_data_element(child)) is not None

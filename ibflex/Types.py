@@ -34,7 +34,6 @@ TODO - need types for:
     ComplexPositions
     HKIPOSubscriptionActivity
     PendingExcercises
-    FxTransactions
     UnbookedTrades
     RoutingCommissions
     IBGNoteTransactions
@@ -77,6 +76,7 @@ __all__ = [
     "Transfer",
     "CorporateAction",
     "FxTransaction",
+    "FxClosedLot",
     "CashTransaction",
     "ChangeInDividendAccrual",
     "OpenDividendAccrual",
@@ -156,7 +156,7 @@ class FlexStatement(FlexElement):
     # Not a typo - they really spell it "Excercises"
     PendingExcercises: tuple = ()  # TODO
     TradeTransfers: tuple["TradeTransfer", ...] = ()
-    FxTransactions: tuple["FxTransaction", ...] = ()
+    FxTransactions: tuple["FxTransaction", ...] = ()  # N.B. also FxClosedLot, wrapped in FxClosedLots
     UnbookedTrades: tuple = ()  # TODO
     RoutingCommissions: tuple = ()  # TODO
     IBGNoteTransactions: tuple = ()  # TODO
@@ -1150,6 +1150,7 @@ class Trade(FlexElement):
     rtn: str | None = None
     initialInvestment: bool | None = None
     positionActionID: str | None = None
+    requestID: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1303,6 +1304,7 @@ class Lot(FlexElement):
     rtn: str | None = None
     initialInvestment: bool | None = None
     positionActionID: str | None = None
+    requestID: str | None = None
 
 
 @dataclass(frozen=True)
@@ -2301,7 +2303,7 @@ class CorporateAction(FlexElement):
 
 @dataclass(frozen=True)
 class FxTransaction(FlexElement):
-    """Wrapped in <FxTransactions>"""
+    """Wrapped in <FxTransactions>; may be followed by sibling <FxClosedLots>"""
 
     assetCategory: enums.AssetClass | None = None
     accountId: str | None = None
@@ -2317,6 +2319,27 @@ class FxTransaction(FlexElement):
     reportDate: datetime.date | None = None
     acctAlias: str | None = None
     model: str | None = None
+    levelOfDetail: str | None = None
+
+
+@dataclass(frozen=True)
+class FxClosedLot(FlexElement):
+    """Wrapped in <FxClosedLots>, which in turn is wrapped in <FxTransactions>"""
+
+    accountId: str | None = None
+    acctAlias: str | None = None
+    model: str | None = None
+    assetCategory: enums.AssetClass | None = None
+    reportDate: datetime.date | None = None
+    functionalCurrency: str | None = None
+    fxCurrency: str | None = None
+    activityDescription: str | None = None
+    dateTime: datetime.datetime | None = None
+    quantity: decimal.Decimal | None = None
+    proceeds: decimal.Decimal | None = None
+    cost: decimal.Decimal | None = None
+    realizedPL: decimal.Decimal | None = None
+    code: tuple[enums.Code, ...] = ()
     levelOfDetail: str | None = None
 
 
