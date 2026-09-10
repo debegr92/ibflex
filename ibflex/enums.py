@@ -135,6 +135,8 @@ class SubCategory(str, enum.Enum):
     ADR = "ADR"
     P = "P"
     C = "C"
+    PUBLIC = "PUBLIC"
+    CORP = "Corp"
 
 
 @enum.unique
